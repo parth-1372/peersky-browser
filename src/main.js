@@ -14,6 +14,9 @@ import { isBuiltInSearchEngine } from "./search-engine.js";
 import "./llm.js";
 // import { setupAutoUpdater } from "./auto-updater.js";
 
+import path from 'path';
+import { promises as fsPromises } from 'fs';
+
 const P2P_PROTOCOL = {
   standard: true,
   secure: true,
@@ -232,5 +235,30 @@ ipcMain.handle('check-built-in-engine', (event, template) => {
     return false; // fallback if anything goes wrong
   }
 });
+
+// Archive IPC handler - read IPFS and ENS cache files
+ipcMain.handle('archive-get', async () => {
+  const userData = app.getPath('userData');
+  const ipfsFile = path.join(userData, 'ipfsCache.json');
+  const ensFile = path.join(userData, 'ensCache.json');
+
+  const readJson = async (p) => {
+    try {
+      const raw = await fsPromises.readFile(p, 'utf8');
+      return JSON.parse(raw);
+    } catch (err) {
+      return [];
+    }
+  };
+
+  try {
+    const [ipfs, ens] = await Promise.all([readJson(ipfsFile), readJson(ensFile)]);
+    return { ipfs: Array.isArray(ipfs) ? ipfs : [], ens: Array.isArray(ens) ? ens : [] };
+  } catch (err) {
+    console.error('archive-get handler error:', err);
+    return { ipfs: [], ens: [] };
+  }
+});
+
 
 export { windowManager };

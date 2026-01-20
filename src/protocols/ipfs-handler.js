@@ -6,6 +6,8 @@ import { createNode } from "./helia/helia.js";
 import { unixfs, globSource } from "@helia/unixfs";
 import { ipns } from "@helia/ipns";
 import fs from "fs-extra";
+import { promises as fsPromises } from "fs";
+import { app } from "electron";
 import contentHash from "content-hash";
 import { CID } from "multiformats/cid";
 import { base32 } from "multiformats/bases/base32";
@@ -27,6 +29,66 @@ function parseCID(cidString) {
     return cid.version === 1 ? cid : cid.toV1();
   } catch (error) {
     throw new Error(`Failed to parse CID: ${error.message}`);
+  }
+}
+
+// Cache management for Archive feature
+async function cacheIPFSCID(cid) {
+  try {
+    // Get the userData directory where cache files are stored
+    const userData = app.getPath('userData');
+    const ipfsFile = path.join(userData, 'ipfsCache.json');
+    
+    // Read existing cache or start with empty array
+    let cache = [];
+    try {
+      const raw = await fsPromises.readFile(ipfsFile, 'utf8');
+      cache = JSON.parse(raw);
+      if (!Array.isArray(cache)) cache = [];
+    } catch {
+      // File doesn't exist yet, start fresh
+      cache = [];
+    }
+    
+    // Convert CID to string for storage
+    const cidString = cid.toString();
+    
+    // Avoid duplicates
+    if (!cache.includes(cidString)) {
+      cache.push(cidString);
+      await fsPromises.writeFile(ipfsFile, JSON.stringify(cache, null, 2), 'utf8');
+      console.log(`[ARCHIVE] Cached IPFS CID: ${cidString}`);
+    }
+  } catch (err) {
+    console.error('[ARCHIVE] Error caching IPFS CID:', err);
+  }
+}
+
+async function cacheENSNameToFile(ensName) {
+  try {
+    // Get the userData directory
+    const userData = app.getPath('userData');
+    const ensFile = path.join(userData, 'ensCache.json');
+    
+    // Read existing cache or start with empty array
+    let cache = [];
+    try {
+      const raw = await fsPromises.readFile(ensFile, 'utf8');
+      cache = JSON.parse(raw);
+      if (!Array.isArray(cache)) cache = [];
+    } catch {
+      // File doesn't exist yet, start fresh
+      cache = [];
+    }
+    
+    // Avoid duplicates
+    if (!cache.includes(ensName)) {
+      cache.push(ensName);
+      await fsPromises.writeFile(ensFile, JSON.stringify(cache, null, 2), 'utf8');
+      console.log(`[ARCHIVE] Cached ENS name: ${ensName}`);
+    }
+  } catch (err) {
+    console.error('[ARCHIVE] Error caching ENS name:', err);
   }
 }
 
@@ -304,7 +366,10 @@ export async function createHandler(ipfsOptions, session) {
         const resolver = await provider.getResolver(ensName);
         if (!resolver)
           throw new Error("No resolver found for ENS name " + ensName);
-
+  
+          // Cache the ENS name to JSON file
+          await cacheENSNameToFile(ensName);
+         
         let contentHashRaw;
         if (ensCache.has(ensName)) {
           contentHashRaw = ensCache.get(ensName);
@@ -427,6 +492,9 @@ export async function createHandler(ipfsOptions, session) {
     try {
       const [cid, ...pathSegments] = ipfsPath;
       const pathString = pathSegments.join("/");
+      
+      // Cache the IPFS CID when successfully accessed
+      await cacheIPFSCID(cid);
 
       const stats = await unixFileSystem.stat(cid, { path: pathString });
       if (stats.type === "directory") {

@@ -212,7 +212,8 @@ function createFallbackAPI(ipc) {
       reset: () => ipc.invoke('settings-reset'),
       clearBrowserCache: () => ipc.invoke('settings-clear-cache'),
       resetP2P: (opts = {}) => ipc.invoke('settings-reset-p2p', opts),
-      uploadWallpaper: (filePath) => ipc.invoke('settings-upload-wallpaper', filePath)
+      uploadWallpaper: (filePath) => ipc.invoke('settings-upload-wallpaper', filePath),
+      getArchive: () => ipc.invoke('archive-get')
     },
     onThemeChanged: (callback) => wrapCallback('theme-changed', callback),
     onSearchEngineChanged: (callback) => wrapCallback('search-engine-changed', callback),
@@ -302,6 +303,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initialize custom dropdowns
   initializeCustomDropdowns();
   
+  // Initialize archive section
+  initializeArchiveSection();
+
   // Get form elements
   const searchEngine = document.getElementById('search-engine');
   const customSearchRow = document.getElementById("custom-search-row");
@@ -1436,6 +1440,99 @@ window.electronAPI.on('reload-ui-after-cache', () => {
   console.log('Reloading UI after cache clear...');
   window.location.reload();
 });
+
+// Initialize archive section with IPFS and ENS data
+async function initializeArchiveSection() {
+  const archiveSection = document.getElementById('archive-section');
+  if (!archiveSection) return;
+
+  try {
+    const data = await settingsAPI?.settings?.getArchive?.();
+    if (!data) {
+      const placeholder = archiveSection.querySelector('.coming-soon-notices');
+      if (placeholder) placeholder.textContent = 'Archive: No data available';
+      return;
+    }
+
+    // Clear placeholder
+    const placeholder = archiveSection.querySelector('.coming-soon-notices');
+    if (placeholder) placeholder.remove();
+
+    // Create IPFS section
+    if (data.ipfs && data.ipfs.length > 0) {
+      archiveSection.appendChild(createArchiveSubsection('IPFS', data.ipfs, 'cid'));
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'archive-subsection';
+      empty.innerHTML = '<h3>IPFS</h3><p class="archive-empty">No IPFS data cached yet</p>';
+      archiveSection.appendChild(empty);
+    }
+
+    // Create ENS section
+    if (data.ens && data.ens.length > 0) {
+      archiveSection.appendChild(createArchiveSubsection('ENS', data.ens, 'name'));
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'archive-subsection';
+      empty.innerHTML = '<h3>ENS</h3><p class="archive-empty">No ENS names cached yet</p>';
+      archiveSection.appendChild(empty);
+    }
+  } catch (error) {
+    console.error('Archive section failed:', error);
+  }
+}
+
+// Helper to create archive subsection (IPFS, ENS, Hyper)
+function createArchiveSubsection(title, items, keyField) {
+  const section = document.createElement('div');
+  section.className = 'archive-subsection';
+  
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  section.appendChild(heading);
+  
+  if (!items || items.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'archive-empty';
+    empty.textContent = `No ${title} data cached yet`;
+    section.appendChild(empty);
+    return section;
+  }
+  
+  const list = document.createElement('ul');
+  list.className = 'archive-list';
+  
+  items.forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'archive-item';
+    
+    const displayText = typeof item === 'string' ? item : item[keyField] || JSON.stringify(item);
+    
+    if (title === 'IPFS') {
+      const link = document.createElement('a');
+      link.href = `ipfs://${displayText}`;
+      link.target = '_blank';
+      link.className = 'archive-link';
+      link.textContent = displayText.substring(0, 20) + '...';
+      link.title = displayText;
+      li.appendChild(link);
+    } else if (title === 'ENS') {
+      const link = document.createElement('a');
+      link.href = `web3://${displayText}`;
+      link.target = '_blank';
+      link.className = 'archive-link';
+      link.textContent = displayText;
+      li.appendChild(link);
+    } else {
+      li.textContent = displayText;
+    }
+    
+    list.appendChild(li);
+  });
+  
+  section.appendChild(list);
+  return section;
+}
 
 // Cleanup on page unload
 window.addEventListener('beforeunload', cleanup);
