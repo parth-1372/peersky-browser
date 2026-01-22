@@ -6,7 +6,7 @@ import HyperDHT from "hyperdht";
 import Hyperswarm from "hyperswarm";
 import crypto from "hypercore-crypto";
 import b4a from "b4a";
-import { hyperOptions, loadKeyPair, saveKeyPair } from "./config.js";
+import { hyperOptions, loadKeyPair, saveKeyPair, hyperCache, saveHyperCache } from "./config.js";
 
 let sdk, fetch;
 let swarm = null;
@@ -288,6 +288,42 @@ async function handleHyperRequest(req, callback, session) {
   const { url, method = "GET", headers = {}, uploadData } = req;
   const fetchFn = await initializeHyperSDK(); // ensure sdk/fetch is initted
 
+  // === ARCHIVE CACHING START ===
+  try {
+    const urlObj = new URL(url);
+    // 1. Check for 'key' parameter (used by apps like upload/editor)
+    const keyParam = urlObj.searchParams.get("key");
+    const hostname = urlObj.hostname;
+
+    console.log('[ARCHIVE-DEBUG]', { url, keyParam, hostname });
+
+    if (keyParam) {
+      // It's a named drive (e.g. 'drag-and-drop')
+      if (!hyperCache.has(keyParam)) {
+        console.log(`[ARCHIVE] Caching Hyperdrive name: ${keyParam}`);
+        // Store as: Key -> { type: 'drive', timestamp: Date.now(), name: keyParam }
+        // For simplicity/consistency with existing caches, currently storing just the key string if possible,
+        // but Config expects a Map. Let's store metadata object.
+        hyperCache.set(keyParam, { type: 'drive-name', name: keyParam, timestamp: Date.now() });
+        saveHyperCache();
+      }
+    } else {
+      // 2. Check for public key in hostname
+      const hostname = urlObj.hostname;
+      // Basic check for 64-char hex key (32 bytes)
+      if (/^[0-9a-fA-F]{64}$/.test(hostname)) {
+        if (!hyperCache.has(hostname)) {
+          console.log(`[ARCHIVE] Caching Hyperdrive key: ${hostname}`);
+          hyperCache.set(hostname, { type: 'drive-key', key: hostname, timestamp: Date.now() });
+          saveHyperCache();
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[ARCHIVE] Error caching Hyper request:", err);
+  }
+  // === ARCHIVE CACHING END ===
+
   let body;
   if (uploadData) {
     try {
@@ -449,6 +485,15 @@ async function joinChatRoom(roomKey) {
     swarm.join(topicBuf, { client: true, server: true });
     await swarm.flush();
     console.log(`Joined swarm for room: ${roomKey}`);
+
+    // === ARCHIVE CACHING ===
+    // Cache the room key when we successfully join
+    if (!hyperCache.has(roomKey)) {
+      console.log(`[ARCHIVE] Caching Chat Room: ${roomKey}`);
+      hyperCache.set(roomKey, { type: 'chat-room', key: roomKey, timestamp: Date.now() });
+      saveHyperCache();
+    }
+
   } else {
     console.log(`Already joined swarm for room: ${roomKey}`);
   }

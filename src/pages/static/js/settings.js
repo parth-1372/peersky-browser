@@ -64,14 +64,14 @@ function initializeAPI() {
   console.log('Settings: Attempting to initialize API...');
   console.log('Settings: window.electronAPI available:', !!window.electronAPI);
   console.log('Settings: window.peersky available:', !!window.peersky);
-  
+
   // Primary: unified preload electronAPI (for settings pages)
   if (window.electronAPI?.settings) {
     console.log('Settings: Using electronAPI from unified preload');
     settingsAPI = window.electronAPI;
     return true;
   }
-  
+
   // Secondary: peersky API (fallback if context detection fails)
   if (window.peersky?.settings) {
     console.log('Settings: Using peersky.settings API');
@@ -82,20 +82,20 @@ function initializeAPI() {
     };
     return true;
   }
-  
+
   // Fallback: Direct IPC (development mode)
   if (window.electronIPC) {
     settingsAPI = createFallbackAPI(window.electronIPC);
     return true;
   }
-  
+
   // Legacy fallbacks
   const ipcSources = [
     () => require('electron').ipcRenderer,
     () => parent.require('electron').ipcRenderer,
     () => top.require('electron').ipcRenderer
   ];
-  
+
   for (const getIPC of ipcSources) {
     try {
       const ipc = getIPC();
@@ -107,7 +107,7 @@ function initializeAPI() {
       // Continue to next fallback
     }
   }
-  
+
   return false;
 }
 
@@ -149,8 +149,8 @@ function openResetP2PModal() {
     document.body.append(backdrop, modal);
 
     const confirmBtn = modal.querySelector('#modal-confirm');
-    const cancelBtn  = modal.querySelector('#modal-cancel');
-    const idsCb      = modal.querySelector('#modal-reset-identities');
+    const cancelBtn = modal.querySelector('#modal-cancel');
+    const idsCb = modal.querySelector('#modal-reset-identities');
 
     // Toggle confirm button style (warning ↔ danger) based on checkbox
     const updateConfirmStyle = () => {
@@ -168,7 +168,7 @@ function openResetP2PModal() {
 
     const onKey = (e) => {
       if (e.key === 'Escape') { cleanup(); resolve({ confirmed: false }); }
-      if (e.key === 'Enter')  { doConfirm(); }
+      if (e.key === 'Enter') { doConfirm(); }
       if (e.key === 'Tab') {
         // simple focus trap
         const order = [idsCb, cancelBtn, confirmBtn];
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadDefaultSettings();
     return;
   }
-  
+
   // Set up event listeners with cleanup tracking
   try {
     if (settingsAPI.onThemeChanged) {
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       eventCleanupFunctions.push(cleanup1);
     }
-    
+
     if (settingsAPI.onSearchEngineChanged) {
       const cleanup2 = settingsAPI.onSearchEngineChanged((newEngine) => {
         const searchEngine = document.getElementById('search-engine');
@@ -262,7 +262,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       eventCleanupFunctions.push(cleanup2);
     }
-    
+
     if (settingsAPI.onShowClockChanged) {
       const cleanup3 = settingsAPI.onShowClockChanged((showClock) => {
         const clockToggle = document.getElementById('show-clock');
@@ -272,7 +272,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
       eventCleanupFunctions.push(cleanup3);
     }
-    
+
     if (settingsAPI.onWallpaperChanged) {
       const cleanup4 = settingsAPI.onWallpaperChanged((wallpaperType) => {
         const wallpaperSelector = document.getElementById('wallpaper-selector');
@@ -296,13 +296,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (error) {
     console.error('Settings: Failed to set up event listeners:', error);
   }
-  
+
   // Initialize sidebar navigation
   initializeSidebarNavigation();
-  
+
   // Initialize custom dropdowns
   initializeCustomDropdowns();
-  
+
   // Initialize archive section
   initializeArchiveSection();
 
@@ -343,12 +343,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         // Switch back to default wallpaper
         await saveSettingToBackend('wallpaper', 'redwoods');
-        
+
         // Update UI
         wallpaperSelector.value = 'redwoods';
         updateCustomDropdownDisplays();
         updateCustomWallpaperUI(false);
-        
+
         showSettingsSavedMessage('Custom wallpaper removed', 'success');
       } catch (error) {
         console.error('Failed to remove custom wallpaper:', error);
@@ -363,40 +363,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (file) {
       try {
         console.log('Selected wallpaper file:', file.name);
-        
+
         // Check if settingsAPI supports wallpaper upload
         if (!settingsAPI.settings.uploadWallpaper) {
           showSettingsSavedMessage('Wallpaper upload not supported', 'error');
           return;
         }
-        
+
         // Validate file size (max 10MB)
         if (file.size > 10 * 1024 * 1024) {
           showSettingsSavedMessage('File too large. Please select an image smaller than 10MB.', 'error');
           return;
         }
-        
+
         showSettingsSavedMessage('Uploading wallpaper...', 'warning');
-        
+
         // Read file content using FileReader
         const fileContent = await readFileAsBase64(file);
-        
+
         // Upload wallpaper using file data
         const result = await settingsAPI.settings.uploadWallpaper({
           name: file.name,
           content: fileContent
         });
-        
+
         if (result.success) {
           // Update UI to show custom wallpaper is active
           updateCustomWallpaperUI(true);
-          
+
           showSettingsSavedMessage('Wallpaper uploaded successfully!', 'success');
           console.log('Wallpaper uploaded:', result.path);
         } else {
           showSettingsSavedMessage('Failed to upload wallpaper', 'error');
         }
-        
+
       } catch (error) {
         console.error('Failed to upload wallpaper:', error);
         showSettingsSavedMessage(`Failed to upload wallpaper: ${error.message}`, 'error');
@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Add change listeners for form elements
-   searchEngine?.addEventListener("change", async (e) => {
+  searchEngine?.addEventListener("change", async (e) => {
     const value = e.target.value;
     console.log("Search engine changed (UI):", value);
 
@@ -457,18 +457,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   customSearchTemplate?.addEventListener("input", async () => {
-      const tpl = customSearchTemplate.value.trim();
-      const state = validateSearchTemplate(tpl);
+    const tpl = customSearchTemplate.value.trim();
+    const state = validateSearchTemplate(tpl);
 
-       const isBuiltIn = await isBuiltInSearchEngine(tpl);
+    const isBuiltIn = await isBuiltInSearchEngine(tpl);
 
 
-      if (isBuiltIn) {
-        state.valid = false;
-        state.reason = "This search engine already exists in the browser.";
-      }
+    if (isBuiltIn) {
+      state.valid = false;
+      state.reason = "This search engine already exists in the browser.";
+    }
 
-      setTemplateFieldState(customSearchTemplate, customSearchMessage, state);
+    setTemplateFieldState(customSearchTemplate, customSearchMessage, state);
   });
 
   // Save custom search template on Enter
@@ -487,12 +487,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!state.valid) return;
 
 
-  // 🚫 Check for built-in search engines
-  if (isBuiltIn) {
-    customSearchMessage.style.display = "block";
-    customSearchMessage.textContent = "This search engine already exists in the browser.";
-    return;
-  }
+    // 🚫 Check for built-in search engines
+    if (isBuiltIn) {
+      customSearchMessage.style.display = "block";
+      customSearchMessage.textContent = "This search engine already exists in the browser.";
+      return;
+    }
 
     try {
       // Save template first
@@ -517,10 +517,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   themeToggle?.addEventListener('change', async (e) => {
     console.log('Theme changed:', e.target.value);
-    
+
     // Apply theme immediately for instant feedback
     applyThemeImmediately(e.target.value);
-    
+
     await saveSettingToBackend('theme', e.target.value);
   });
 
@@ -552,10 +552,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Initialize custom wallpaper UI state
   updateCustomWallpaperUI(false);
-  
+
   // Initialize LLM settings handlers
   initializeLLMSettings();
-  
+
   // Load settings from backend
   loadSettingsFromBackend();
 });
@@ -567,7 +567,7 @@ function loadDefaultSettings() {
   const verticalTabs = document.getElementById('vertical-tabs');
   const keepTabsExpanded = document.getElementById('keep-tabs-expanded');
   const wallpaperSelector = document.getElementById('wallpaper-selector');
-  
+
   if (searchEngine) searchEngine.value = 'duckduckgo';
   if (themeToggle) themeToggle.value = 'dark';
   if (showClock) showClock.checked = true;
@@ -583,7 +583,7 @@ async function loadSettingsFromBackend() {
     loadDefaultSettings();
     return;
   }
-  
+
   try {
     const settings = await settingsAPI.settings.getAll();
     populateFormFields(settings);
@@ -597,7 +597,7 @@ async function loadSettingsFromBackend() {
 // Populate form fields with settings data
 function populateFormFields(settings) {
   const searchEngine = document.getElementById("search-engine");
-  const customSearchRow = document.getElementById("custom-search-row"); 
+  const customSearchRow = document.getElementById("custom-search-row");
   const customSearchTemplate = document.getElementById(
     "custom-search-template"
   );
@@ -609,7 +609,7 @@ function populateFormFields(settings) {
   const verticalTabs = document.getElementById('vertical-tabs');
   const keepTabsExpanded = document.getElementById('keep-tabs-expanded');
   const wallpaperSelector = document.getElementById('wallpaper-selector');
-  
+
   if (searchEngine && settings.searchEngine) {
     searchEngine.value = settings.searchEngine;
   }
@@ -648,7 +648,7 @@ function populateFormFields(settings) {
 
   if (themeToggle && settings.theme) {
     themeToggle.value = settings.theme;
-    
+
     // Apply theme immediately on page load (no transition disabling for settings)
     applyThemeImmediately(settings.theme);
   }
@@ -670,7 +670,7 @@ function populateFormFields(settings) {
       updateCustomWallpaperUI(true);
     }
   }
-  
+
   // Populate LLM settings (supports both Ollama and OpenAI)
   if (settings.llm) {
     const llmEnabled = document.getElementById('llm-enabled');
@@ -678,18 +678,18 @@ function populateFormFields(settings) {
     const ollamaUrl = document.getElementById('ollama-url');
     const apiKey = document.getElementById('api-key');
     const ollamaModel = document.getElementById('ollama-model');
-    
+
     if (llmEnabled) {
       llmEnabled.checked = settings.llm.enabled || false;
       if (llmConfig) {
         llmConfig.style.display = settings.llm.enabled ? 'block' : 'none';
       }
     }
-    
+
     if (ollamaUrl && settings.llm.baseURL) {
       ollamaUrl.value = settings.llm.baseURL;
     }
-    
+
     if (apiKey && settings.llm.apiKey) {
       // Mask API key if it's not 'ollama'
       if (settings.llm.apiKey !== 'ollama') {
@@ -700,22 +700,22 @@ function populateFormFields(settings) {
         apiKey.value = settings.llm.apiKey;
       }
     }
-    
+
     if (ollamaModel && settings.llm.model) {
       ollamaModel.value = settings.llm.model;
     }
   }
-  
+
   // Update custom dropdown displays after loading settings
   updateCustomDropdownDisplays();
-  
+
   // Remove any remaining loader
   const loader = document.getElementById('theme-loader');
   if (loader) {
     loader.style.opacity = '0';
     setTimeout(() => loader.remove(), 200);
   }
-  
+
   console.log('Form fields populated with settings');
 }
 
@@ -725,10 +725,10 @@ async function saveSettingToBackend(key, value) {
     showSettingsSavedMessage('Settings not available', 'error');
     return;
   }
-  
+
   try {
     const result = await settingsAPI.settings.set(key, value);
-    
+
     // Create user-friendly success messages
     const successMessages = {
       'searchEngine': 'Search engine updated successfully!',
@@ -738,13 +738,13 @@ async function saveSettingToBackend(key, value) {
       'wallpaper': 'Wallpaper updated successfully!',
       'verticalTabs': 'Vertical tabs setting updated successfully!'
     };
-    
+
     const message = successMessages[key] || `${key} updated successfully!`;
     showSettingsSavedMessage(message, 'success');
     return result;
   } catch (error) {
     console.error('Settings: Failed to save setting:', error);
-    
+
     // Create user-friendly error messages
     const errorMessages = {
       'searchEngine': 'Failed to save search engine setting',
@@ -754,10 +754,10 @@ async function saveSettingToBackend(key, value) {
       'wallpaper': 'Failed to save wallpaper setting',
       'verticalTabs': 'Failed to save vertical tabs setting'
     };
-    
+
     const errorMessage = errorMessages[key] || `Failed to save ${key} setting`;
     showSettingsSavedMessage(`${errorMessage}: ${error.message}`, 'error');
-    
+
     // Reload settings to sync UI with backend state
     await loadSettingsFromBackend();
     throw error;
@@ -770,11 +770,11 @@ async function resetSettingsToDefaults() {
     showSettingsSavedMessage('Settings not available', 'error');
     return;
   }
-  
+
   if (!confirm('Are you sure you want to reset all settings to defaults? This cannot be undone.')) {
     return;
   }
-  
+
   try {
     const result = await settingsAPI.settings.reset();
     await loadSettingsFromBackend();
@@ -792,10 +792,10 @@ function applyThemeImmediately(themeName) {
   try {
     // Set theme attribute FIRST for immediate variable updates
     document.documentElement.setAttribute('data-theme', themeName);
-    
+
     // Remove old theme classes (legacy support)
     document.documentElement.classList.remove(...Array.from(document.documentElement.classList).filter(c => c.startsWith('theme-')));
-    
+
     console.log('Theme applied immediately:', themeName);
   } catch (error) {
     console.error('Failed to apply theme immediately:', error);
@@ -806,26 +806,26 @@ function applyThemeImmediately(themeName) {
 function initializeSidebarNavigation() {
   const navItems = document.querySelectorAll('.nav-item');
   const pages = document.querySelectorAll('.settings-page');
-  
+
   // Handle nav clicks for page switching
   navItems.forEach(item => {
     item.addEventListener('click', (e) => {
       const sectionName = item.getAttribute('data-section');
-      
+
       // If no data-section attribute, allow normal navigation (for external links like bookmarks)
       if (!sectionName) {
         return; // Allow default behavior
       }
-      
+
       e.preventDefault();
       navigateToSection(sectionName);
     });
   });
-  
+
   // Parse URL subpath and navigate to appropriate section
   const currentPath = window.location.pathname || window.location.hash;
   let targetSection = 'appearance'; // default
-  
+
   // Check for URL subpath (e.g., /settings/search)
   const subpathMatch = currentPath.match(/\/settings\/(\w+)/);
   if (subpathMatch) {
@@ -834,14 +834,14 @@ function initializeSidebarNavigation() {
   // Check for hash-based navigation (backward compatibility)
   else if (currentPath.includes('#')) {
     const hashSection = currentPath.replace('#', '');
-    if (hashSection && ['appearance', 'search','tabs', 'extensions'].includes(hashSection)) {
+    if (hashSection && ['appearance', 'search', 'tabs', 'extensions'].includes(hashSection)) {
       targetSection = hashSection;
     }
   }
-  
+
   // Update UI to show the determined section (don't trigger navigation on page load)
   updateSectionUI(targetSection);
-  
+
   // TODO: Add back/forward history support for subpaths
   // Future implementation should update browser history when switching sections
   // and handle browser back/forward navigation within settings subpaths
@@ -851,14 +851,14 @@ function initializeSidebarNavigation() {
 function navigateToSection(sectionName) {
   const currentPath = window.location.pathname || '';
   const targetURL = `peersky://settings/${sectionName}`;
-  
+
   // Check if we're already on the target section to avoid unnecessary navigation
   if (currentPath.includes(`/settings/${sectionName}`)) {
     // Just update the UI without navigation
     updateSectionUI(sectionName);
     return;
   }
-  
+
   // Navigate to the new URL - this will update the address bar and trigger a reload
   // The page will parse the new URL and show the correct section
   window.location.href = targetURL;
@@ -869,14 +869,14 @@ function updateSectionUI(sectionName) {
   const navItems = document.querySelectorAll('.nav-item');
   const pages = document.querySelectorAll('.settings-page');
   const targetPageId = sectionName + '-section';
-  
+
   // Update active nav item
   navItems.forEach(nav => nav.classList.remove('active'));
   const targetNavItem = document.querySelector(`[data-section="${sectionName}"]`);
   if (targetNavItem) {
     targetNavItem.classList.add('active');
   }
-  
+
   // Show corresponding page
   pages.forEach(page => page.classList.remove('active'));
   const targetPage = document.getElementById(targetPageId);
@@ -888,60 +888,60 @@ function updateSectionUI(sectionName) {
 // Custom dropdown functionality
 function initializeCustomDropdowns() {
   const customSelects = document.querySelectorAll('.custom-select');
-  
+
   customSelects.forEach(select => {
     const display = select.querySelector('.select-display');
     const dropdown = select.querySelector('.select-dropdown');
     const options = select.querySelectorAll('.select-option');
     const hiddenInput = select.parentElement.querySelector('input[type="hidden"]');
-    
+
     // Toggle dropdown on display click
     display.addEventListener('click', (e) => {
       e.stopPropagation();
-      
+
       // Close other dropdowns
       document.querySelectorAll('.custom-select.open').forEach(otherSelect => {
         if (otherSelect !== select) {
           otherSelect.classList.remove('open');
         }
       });
-      
+
       // Toggle current dropdown
       select.classList.toggle('open');
     });
-    
+
     // Handle option selection
     options.forEach(option => {
       option.addEventListener('click', (e) => {
         e.stopPropagation();
-        
+
         const value = option.dataset.value;
         const text = option.textContent;
-        
+
         // Update display
         display.textContent = text;
         display.dataset.value = value;
-        
+
         // Update hidden input
         if (hiddenInput) {
           hiddenInput.value = value;
-          
+
           // Trigger change event for settings saving
           const changeEvent = new Event('change', { bubbles: true });
           hiddenInput.dispatchEvent(changeEvent);
-          
+
         }
-        
+
         // Update selected state
         options.forEach(opt => opt.classList.remove('selected'));
         option.classList.add('selected');
-        
+
         // Close dropdown
         select.classList.remove('open');
       });
     });
   });
-  
+
   // Close dropdowns when clicking outside
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.custom-select')) {
@@ -950,7 +950,7 @@ function initializeCustomDropdowns() {
       });
     }
   });
-  
+
   // Update dropdown displays based on current values
   updateCustomDropdownDisplays();
 }
@@ -959,7 +959,7 @@ function initializeCustomDropdowns() {
 function updateCustomWallpaperUI(isCustomActive) {
   const wallpaperRemove = document.getElementById('wallpaper-remove');
   const wallpaperPreview = document.getElementById('wallpaper-preview');
-  
+
   if (isCustomActive) {
     wallpaperRemove?.style.setProperty('display', 'inline-flex');
     wallpaperPreview?.style.setProperty('display', 'block');
@@ -987,18 +987,18 @@ function readFileAsBase64(file) {
 // Update custom dropdown displays with current values
 function updateCustomDropdownDisplays() {
   const customSelects = document.querySelectorAll('.custom-select');
-  
+
   customSelects.forEach(select => {
     const display = select.querySelector('.select-display');
     const options = select.querySelectorAll('.select-option');
     const hiddenInput = select.parentElement.querySelector('input[type="hidden"]');
-    
+
     if (hiddenInput && hiddenInput.value) {
       const selectedOption = [...options].find(opt => opt.dataset.value === hiddenInput.value);
       if (selectedOption) {
         display.textContent = selectedOption.textContent;
         display.dataset.value = selectedOption.dataset.value;
-        
+
         // Update selected state
         options.forEach(opt => opt.classList.remove('selected'));
         selectedOption.classList.add('selected');
@@ -1014,12 +1014,12 @@ function showSettingsSavedMessage(message, type = 'success') {
   if (existingMessage) {
     existingMessage.remove();
   }
-  
+
   // Create new message element with appropriate styling
   const messageEl = document.createElement('div');
   messageEl.className = `settings-saved-message ${type}`;
   messageEl.textContent = message;
-  
+
   // Minimal styling
   messageEl.style.position = 'fixed';
   messageEl.style.top = '20px';
@@ -1030,7 +1030,7 @@ function showSettingsSavedMessage(message, type = 'success') {
   messageEl.style.zIndex = '10000';
   messageEl.style.opacity = '0';
   messageEl.style.transition = 'opacity 0.2s ease-in-out';
-  
+
   // Add type-specific styling
   if (type === 'error') {
     messageEl.style.backgroundColor = '#f44336';
@@ -1042,14 +1042,14 @@ function showSettingsSavedMessage(message, type = 'success') {
     messageEl.style.backgroundColor = '#0fba84';
     messageEl.style.color = 'white';
   }
-  
+
   document.body.appendChild(messageEl);
-  
+
   // Fade in
   setTimeout(() => {
     messageEl.style.opacity = '1';
   }, 10);
-  
+
   const duration = type === 'error' ? 3000 : 2000;
   setTimeout(() => {
     messageEl.style.opacity = '0';
@@ -1077,9 +1077,9 @@ function cleanup() {
 function initializeLLMSettings() {
   const llmEnabled = document.getElementById('llm-enabled');
   const llmConfig = document.getElementById('llm-config');
-  
+
   if (!llmEnabled) return; // LLM section not present
-  
+
   // Clean up any leftover progress containers on page load
   const existingProgress = document.getElementById('llm-download-progress');
   if (existingProgress) {
@@ -1088,12 +1088,12 @@ function initializeLLMSettings() {
       existingProgress.remove();
     }
   }
-  
+
   // Toggle LLM configuration visibility
   llmEnabled?.addEventListener('change', async (e) => {
     const enabled = e.target.checked;
     llmConfig.style.display = enabled ? 'block' : 'none';
-    
+
     // Clean up progress container when LLM is disabled
     if (!enabled) {
       const progressContainer = document.getElementById('llm-download-progress');
@@ -1101,15 +1101,15 @@ function initializeLLMSettings() {
         progressContainer.remove();
       }
     }
-    
+
     // Save the complete LLM settings with the new enabled state
     await saveLLMSettings();
   });
-  
+
   // Listen for download progress updates
   if (window.electronAPI) {
     console.log('Setting up LLM event listeners...');
-    
+
     if (window.electronAPI.onLLMDownloadProgress) {
       window.electronAPI.onLLMDownloadProgress((progress) => {
         console.log('Download progress:', progress);
@@ -1118,7 +1118,7 @@ function initializeLLMSettings() {
     } else {
       console.warn('onLLMDownloadProgress not available');
     }
-    
+
     if (window.electronAPI.onLLMModelsUpdated) {
       console.log('Setting up onLLMModelsUpdated listener');
       window.electronAPI.onLLMModelsUpdated((data) => {
@@ -1130,15 +1130,15 @@ function initializeLLMSettings() {
   } else {
     console.warn('electronAPI not available for LLM events');
   }
-  
+
   // Save settings on input change
   const ollamaUrl = document.getElementById('ollama-url');
   const apiKey = document.getElementById('api-key');
   const ollamaModel = document.getElementById('ollama-model');
-  
+
   // Add show/hide toggle for API key with eye icons
   const toggleApiKeyIcon = document.getElementById('toggle-api-key-visibility');
-  
+
   // Function to update icon based on input type
   const updateIcon = () => {
     if (!toggleApiKeyIcon || !apiKey) return;
@@ -1150,7 +1150,7 @@ function initializeLLMSettings() {
       toggleApiKeyIcon.title = 'Hide API key';
     }
   };
-  
+
   // Toggle API key visibility based on value
   const updateApiKeyMasking = () => {
     const value = apiKey.value.trim();
@@ -1169,7 +1169,7 @@ function initializeLLMSettings() {
   if (toggleApiKeyIcon && apiKey) {
     // Set initial state
     updateIcon();
-    
+
     // Toggle on click
     toggleApiKeyIcon.addEventListener('click', () => {
       if (apiKey.type === 'password') {
@@ -1180,26 +1180,26 @@ function initializeLLMSettings() {
       updateIcon();
     });
   }
-  
+
   if (ollamaUrl) {
     ollamaUrl.addEventListener('change', () => saveLLMSettings());
   }
-  
+
   if (apiKey) {
     apiKey.addEventListener('change', () => saveLLMSettings());
   }
-  
+
   // Handle model input changes - save and check/install on blur
   if (ollamaModel) {
-    ollamaModel.addEventListener('blur', async function() {
+    ollamaModel.addEventListener('blur', async function () {
       const modelName = this.value.trim();
       if (modelName) {
         await saveLLMSettings();
       }
     });
-    
+
     // Also handle Enter key
-    ollamaModel.addEventListener('keypress', async function(e) {
+    ollamaModel.addEventListener('keypress', async function (e) {
       if (e.key === 'Enter') {
         const modelName = this.value.trim();
         if (modelName) {
@@ -1208,32 +1208,32 @@ function initializeLLMSettings() {
       }
     });
   }
-  
+
   // Helper function to save LLM settings (supports both Ollama and OpenAI)
   async function saveLLMSettings() {
     const llmEnabled = document.getElementById('llm-enabled');
     const ollamaModelInput = document.getElementById('ollama-model');
     const apiKeyInput = document.getElementById('api-key');
     const baseURLInput = document.getElementById('ollama-url');
-    
+
     // Get values from inputs
     const ollamaModelValue = ollamaModelInput?.value?.trim() || 'qwen2.5-coder:3b';
     const apiKeyValue = apiKeyInput?.value?.trim() || 'ollama';
     const baseURLValue = baseURLInput?.value?.trim() || 'http://127.0.0.1:11434/';
-    
+
     // Basic validation - just check it's not empty
     if (!ollamaModelValue) {
       showSettingsSavedMessage('Please enter a model name', 'error');
       return;
     }
-    
+
     // Check if using OpenAI and validate API key
     const isOpenAI = baseURLValue.includes('openai.com');
     if (isOpenAI && (!apiKeyValue || apiKeyValue === 'ollama')) {
       showSettingsSavedMessage('Please enter your OpenAI API key', 'error');
       return;
     }
-    
+
     // Simple settings structure config
     const settings = {
       enabled: llmEnabled?.checked || false,
@@ -1241,9 +1241,9 @@ function initializeLLMSettings() {
       apiKey: apiKeyValue,
       model: ollamaModelValue
     };
-    
+
     console.log('Saving LLM settings with model:', settings.model);
-    
+
     // Save to backend and trigger model download if needed
     try {
       // Use the LLM IPC handler to trigger download if model changed
@@ -1264,7 +1264,7 @@ function initializeLLMSettings() {
       }
     } catch (error) {
       console.error('Failed to save LLM settings:', error);
-      
+
       // Don't show progress bar for model not found errors
       if (error.message && error.message.includes('not found')) {
         showSettingsSavedMessage(`Model not found. Please check available models at ollama.com/library`, 'error');
@@ -1273,10 +1273,10 @@ function initializeLLMSettings() {
       }
     }
   }
-  
+
   // Function to update download progress
   function updateDownloadProgress(progress) {
-    
+
     // Create or update progress bar
     let progressContainer = document.getElementById('llm-download-progress');
     if (!progressContainer) {
@@ -1299,12 +1299,12 @@ function initializeLLMSettings() {
         modelRow.parentNode.insertBefore(progressContainer, modelRow.nextSibling);
       }
     }
-    
+
     if (progressContainer) {
       const progressBar = progressContainer.querySelector('.progress-bar');
       const progressText = progressContainer.querySelector('.progress-text');
       const progressStatus = progressContainer.querySelector('.progress-status');
-      
+
       if (progress.status === 'starting') {
         progressContainer.style.display = 'block';
         progressBar.style.width = '0%';
@@ -1338,7 +1338,7 @@ function initializeLLMSettings() {
         progressBar.style.width = '100%';
         progressBar.style.backgroundColor = '#dc3545';
         progressText.textContent = 'Error';
-        
+
         // Check if model doesn't exist vs other errors
         if (progress.message && (progress.message.includes('does not exist') || progress.message.includes('file does not exist'))) {
           // Model doesn't exist - show error briefly then remove
@@ -1358,7 +1358,7 @@ function initializeLLMSettings() {
       }
     }
   }
-  
+
   // Check for incomplete downloads from previous session
   setTimeout(async () => {
     try {
@@ -1370,11 +1370,11 @@ function initializeLLMSettings() {
       console.error('Error checking for incomplete LLM downloads:', err);
     }
   }, 100);
-  
+
   // Function to check for incomplete downloads and auto-resume
   async function checkForIncompleteDownloads(modelName) {
     if (!modelName) return;
-    
+
     try {
       // Check if LLM is enabled first
       const llmEnabled = document.getElementById('llm-enabled');
@@ -1382,7 +1382,7 @@ function initializeLLMSettings() {
         console.log('LLM not enabled, skipping download check');
         return;
       }
-      
+
       // Check if the model exists using the configured Ollama URL
       const baseURLInput = document.getElementById('ollama-url');
       let baseURL = baseURLInput?.value?.trim() || 'http://127.0.0.1:11434';
@@ -1399,15 +1399,15 @@ function initializeLLMSettings() {
         const data = await response.json();
         const models = data.models || [];
         const modelExists = models.some(m => m.name === modelName);
-        
+
         if (!modelExists) {
           // Model doesn't exist locally, auto-resume download
           console.log(`Model ${modelName} not found locally, auto-resuming download...`);
-          
+
           // Check if using Ollama (not OpenAI)
           const baseURLInput = document.getElementById('ollama-url');
           const isOpenAI = baseURLInput?.value?.includes('openai.com');
-          
+
           if (!isOpenAI) {
             // Trigger download by saving settings (which will check and download)
             await saveLLMSettings();
@@ -1441,96 +1441,383 @@ window.electronAPI.on('reload-ui-after-cache', () => {
   window.location.reload();
 });
 
-// Initialize archive section with IPFS and ENS data
+// Initialize archive section with cached protocol data
 async function initializeArchiveSection() {
   const archiveSection = document.getElementById('archive-section');
   if (!archiveSection) return;
 
   try {
     const data = await settingsAPI?.settings?.getArchive?.();
+
+    // Keep the section title, clear rest
+    const sectionTitle = archiveSection.querySelector('.section-title');
+    archiveSection.innerHTML = '';
+    if (sectionTitle) archiveSection.appendChild(sectionTitle);
+
     if (!data) {
-      const placeholder = archiveSection.querySelector('.coming-soon-notices');
-      if (placeholder) placeholder.textContent = 'Archive: No data available';
+      const notice = document.createElement('p');
+      notice.className = 'coming-soon-notice';
+      notice.textContent = 'No archive data available yet. Browse some IPFS, ENS, or Hyper content to populate this section.';
+      archiveSection.appendChild(notice);
       return;
     }
 
-    // Clear placeholder
-    const placeholder = archiveSection.querySelector('.coming-soon-notices');
-    if (placeholder) placeholder.remove();
+    // --- Data Normalization ---
+    const ipfsData = data.ipfs || [];
 
-    // Create IPFS section
-    if (data.ipfs && data.ipfs.length > 0) {
-      archiveSection.appendChild(createArchiveSubsection('IPFS', data.ipfs, 'cid'));
-    } else {
-      const empty = document.createElement('div');
-      empty.className = 'archive-subsection';
-      empty.innerHTML = '<h3>IPFS</h3><p class="archive-empty">No IPFS data cached yet</p>';
-      archiveSection.appendChild(empty);
-    }
-
-    // Create ENS section
+    let ensData = [];
     if (data.ens && data.ens.length > 0) {
-      archiveSection.appendChild(createArchiveSubsection('ENS', data.ens, 'name'));
-    } else {
-      const empty = document.createElement('div');
-      empty.className = 'archive-subsection';
-      empty.innerHTML = '<h3>ENS</h3><p class="archive-empty">No ENS names cached yet</p>';
-      archiveSection.appendChild(empty);
+      ensData = data.ens.map(item => {
+        if (typeof item === 'string' && item.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(item);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed[0];
+          } catch (e) { /* ignore */ }
+        }
+        return item;
+      });
     }
+
+    let hyperData = [];
+    if (data.hyper && data.hyper.length > 0) {
+      hyperData = data.hyper.map(item => {
+        let displayName = item.name || item.key;
+        let url;
+        let subtype = 'other';
+
+        if (item.type === 'chat-room') {
+          url = `hyper://chat?roomKey=${item.key}`;
+          subtype = 'chat';
+        } else if (item.type === 'drive-name') {
+          url = `hyper://localhost/?key=${encodeURIComponent(item.name)}`;
+          subtype = 'drive';
+        } else {
+          url = `hyper://${item.key}`;
+          if (item.key && item.key.length > 16) displayName = item.key.substring(0, 16) + '...';
+        }
+
+        return { displayName, url, subtype };
+      });
+    }
+
+    // --- Protocol Selector Section ---
+    const selectorSection = document.createElement('section');
+    selectorSection.className = 'settings-section';
+
+    const selectorRow = document.createElement('div');
+    selectorRow.className = 'setting-row';
+
+    const selectorLabel = document.createElement('div');
+    selectorLabel.className = 'setting-label';
+    selectorLabel.textContent = 'Protocol';
+
+    const selectorControl = document.createElement('div');
+    selectorControl.className = 'setting-control';
+
+    // Custom select dropdown (matching app pattern)
+    const customSelect = document.createElement('div');
+    customSelect.className = 'custom-select';
+    customSelect.id = 'archive-protocol-select';
+
+    const selectDisplay = document.createElement('div');
+    selectDisplay.className = 'select-display';
+    selectDisplay.setAttribute('data-value', '');
+    selectDisplay.textContent = 'Select Protocol';
+
+    const selectDropdown = document.createElement('div');
+    selectDropdown.className = 'select-dropdown';
+
+    const options = [
+      { value: 'all', label: 'All Protocols' },
+      { value: 'ipfs', label: 'IPFS' },
+      { value: 'ens', label: 'ENS' },
+      { value: 'hyper', label: 'Hyper' }
+    ];
+
+    options.forEach(opt => {
+      const optDiv = document.createElement('div');
+      optDiv.className = 'select-option';
+      optDiv.setAttribute('data-value', opt.value);
+      optDiv.textContent = opt.label;
+      selectDropdown.appendChild(optDiv);
+    });
+
+    customSelect.appendChild(selectDisplay);
+    customSelect.appendChild(selectDropdown);
+    selectorControl.appendChild(customSelect);
+
+    // Hidden input for actual value
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    hiddenInput.id = 'archive-protocol';
+    hiddenInput.value = '';
+    selectorControl.appendChild(hiddenInput);
+
+    selectorRow.appendChild(selectorLabel);
+    selectorRow.appendChild(selectorControl);
+    selectorSection.appendChild(selectorRow);
+    archiveSection.appendChild(selectorSection);
+
+    // --- Content Container ---
+    const contentContainer = document.createElement('div');
+    contentContainer.id = 'archive-content';
+    archiveSection.appendChild(contentContainer);
+
+    // --- Dropdown Toggle Logic ---
+    selectDisplay.addEventListener('click', () => {
+      customSelect.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!customSelect.contains(e.target)) {
+        customSelect.classList.remove('open');
+      }
+    });
+
+    selectDropdown.querySelectorAll('.select-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const value = opt.getAttribute('data-value');
+        selectDisplay.textContent = opt.textContent;
+        selectDisplay.setAttribute('data-value', value);
+        hiddenInput.value = value;
+        customSelect.classList.remove('open');
+        renderArchiveContent(value);
+      });
+    });
+
+    // --- Rendering Function ---
+    const renderArchiveContent = (filter) => {
+      contentContainer.innerHTML = '';
+
+      if (!filter) {
+        const hint = document.createElement('p');
+        hint.className = 'coming-soon-notice';
+        hint.textContent = 'Select a protocol above to view cached data.';
+        contentContainer.appendChild(hint);
+        return;
+      }
+
+      const showIPFS = filter === 'all' || filter === 'ipfs';
+      const showENS = filter === 'all' || filter === 'ens';
+      const showHyper = filter === 'all' || filter === 'hyper';
+
+      if (showIPFS) {
+        contentContainer.appendChild(createArchiveBox('IPFS', ipfsData, 'ipfs'));
+      }
+
+      if (showENS) {
+        contentContainer.appendChild(createArchiveBox('ENS', ensData, 'ens'));
+      }
+
+      if (showHyper) {
+        contentContainer.appendChild(createHyperBox(hyperData));
+      }
+    };
+
+    // Initial state - show hint
+    renderArchiveContent('');
+
   } catch (error) {
-    console.error('Archive section failed:', error);
+    console.error('Archive section initialization failed:', error);
+    const errorNotice = document.createElement('p');
+    errorNotice.className = 'coming-soon-notice';
+    errorNotice.textContent = 'Failed to load archive data.';
+    archiveSection.appendChild(errorNotice);
   }
 }
 
-// Helper to create archive subsection (IPFS, ENS, Hyper)
-function createArchiveSubsection(title, items, keyField) {
-  const section = document.createElement('div');
-  section.className = 'archive-subsection';
-  
-  const heading = document.createElement('h3');
-  heading.textContent = title;
-  section.appendChild(heading);
-  
+// Helper: Create a boxed section for IPFS/ENS data
+function createArchiveBox(title, items, type) {
+  const section = document.createElement('section');
+  section.className = 'settings-section';
+  section.style.marginTop = '1rem';
+
+  // Header row
+  const headerRow = document.createElement('div');
+  headerRow.className = 'setting-row';
+  headerRow.style.borderBottom = 'none';
+
+  const headerLabel = document.createElement('div');
+  headerLabel.className = 'setting-label';
+  headerLabel.style.fontWeight = '600';
+  headerLabel.style.fontSize = '1rem';
+  headerLabel.textContent = title;
+
+  const countBadge = document.createElement('span');
+  countBadge.style.marginLeft = '8px';
+  countBadge.style.fontSize = '0.8rem';
+  countBadge.style.color = 'var(--settings-text-secondary)';
+  countBadge.textContent = `(${items.length})`;
+  headerLabel.appendChild(countBadge);
+
+  headerRow.appendChild(headerLabel);
+  section.appendChild(headerRow);
+
   if (!items || items.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'archive-empty';
-    empty.textContent = `No ${title} data cached yet`;
-    section.appendChild(empty);
+    const emptyRow = document.createElement('div');
+    emptyRow.className = 'extension-row';
+    emptyRow.style.borderBottom = 'none';
+
+    const emptyInfo = document.createElement('div');
+    emptyInfo.className = 'extension-info';
+
+    const emptyName = document.createElement('div');
+    emptyName.className = 'extension-name';
+    emptyName.style.fontStyle = 'italic';
+    emptyName.style.color = 'var(--settings-text-secondary)';
+    emptyName.textContent = `No ${title} data cached yet`;
+
+    emptyInfo.appendChild(emptyName);
+    emptyRow.appendChild(emptyInfo);
+    section.appendChild(emptyRow);
     return section;
   }
-  
-  const list = document.createElement('ul');
-  list.className = 'archive-list';
-  
-  items.forEach(item => {
-    const li = document.createElement('li');
-    li.className = 'archive-item';
-    
-    const displayText = typeof item === 'string' ? item : item[keyField] || JSON.stringify(item);
-    
-    if (title === 'IPFS') {
-      const link = document.createElement('a');
-      link.href = `ipfs://${displayText}`;
-      link.target = '_blank';
-      link.className = 'archive-link';
-      link.textContent = displayText.substring(0, 20) + '...';
-      link.title = displayText;
-      li.appendChild(link);
-    } else if (title === 'ENS') {
-      const link = document.createElement('a');
-      link.href = `web3://${displayText}`;
-      link.target = '_blank';
-      link.className = 'archive-link';
-      link.textContent = displayText;
-      li.appendChild(link);
-    } else {
-      li.textContent = displayText;
+
+  // Item rows
+  items.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'extension-row';
+    if (idx === items.length - 1) row.style.borderBottom = 'none';
+
+    const info = document.createElement('div');
+    info.className = 'extension-info';
+
+    const name = document.createElement('div');
+    name.className = 'extension-name';
+
+    const link = document.createElement('a');
+    link.style.color = 'var(--settings-text-primary)';
+    link.style.textDecoration = 'none';
+
+    let displayText = typeof item === 'string' ? item : item.displayName || JSON.stringify(item);
+    let href = '#';
+    let icon = '📄';
+
+    if (type === 'ipfs') {
+      href = `ipfs://${displayText}`;
+      icon = '📦';
+      if (displayText.length > 24) displayText = displayText.substring(0, 24) + '...';
+    } else if (type === 'ens') {
+      href = `ipfs://${displayText}`;
+      icon = '🌐';
     }
-    
-    list.appendChild(li);
+
+    link.href = href;
+    link.innerHTML = `<span style="margin-right:8px">${icon}</span>${displayText}`;
+
+    name.appendChild(link);
+    info.appendChild(name);
+    row.appendChild(info);
+    section.appendChild(row);
   });
-  
-  section.appendChild(list);
+
+  return section;
+}
+
+// Helper: Create Hyper box with categorized items
+function createHyperBox(hyperData) {
+  const section = document.createElement('section');
+  section.className = 'settings-section';
+  section.style.marginTop = '1rem';
+
+  // Header
+  const headerRow = document.createElement('div');
+  headerRow.className = 'setting-row';
+  headerRow.style.borderBottom = hyperData.length > 0 ? '1px solid var(--settings-border)' : 'none';
+
+  const headerLabel = document.createElement('div');
+  headerLabel.className = 'setting-label';
+  headerLabel.style.fontWeight = '600';
+  headerLabel.style.fontSize = '1rem';
+  headerLabel.textContent = 'Hyper';
+
+  const countBadge = document.createElement('span');
+  countBadge.style.marginLeft = '8px';
+  countBadge.style.fontSize = '0.8rem';
+  countBadge.style.color = 'var(--settings-text-secondary)';
+  countBadge.textContent = `(${hyperData.length})`;
+  headerLabel.appendChild(countBadge);
+
+  headerRow.appendChild(headerLabel);
+  section.appendChild(headerRow);
+
+  if (!hyperData || hyperData.length === 0) {
+    const emptyRow = document.createElement('div');
+    emptyRow.className = 'extension-row';
+    emptyRow.style.borderBottom = 'none';
+
+    const emptyInfo = document.createElement('div');
+    emptyInfo.className = 'extension-info';
+
+    const emptyName = document.createElement('div');
+    emptyName.className = 'extension-name';
+    emptyName.style.fontStyle = 'italic';
+    emptyName.style.color = 'var(--settings-text-secondary)';
+    emptyName.textContent = 'No Hyper data cached yet';
+
+    emptyInfo.appendChild(emptyName);
+    emptyRow.appendChild(emptyInfo);
+    section.appendChild(emptyRow);
+    return section;
+  }
+
+  // Group by subtype
+  const drives = hyperData.filter(i => i.subtype === 'drive');
+  const chats = hyperData.filter(i => i.subtype === 'chat');
+  const others = hyperData.filter(i => i.subtype === 'other');
+
+  const renderCategory = (categoryName, items, icon) => {
+    if (items.length === 0) return;
+
+    // Category header
+    const catRow = document.createElement('div');
+    catRow.className = 'extension-row';
+    catRow.style.background = 'var(--settings-bg-secondary)';
+    catRow.style.margin = '0 -1rem';
+    catRow.style.padding = '0.5rem 1rem';
+
+    const catInfo = document.createElement('div');
+    catInfo.className = 'extension-info';
+
+    const catName = document.createElement('div');
+    catName.className = 'extension-name';
+    catName.style.fontWeight = '500';
+    catName.style.fontSize = '0.85rem';
+    catName.innerHTML = `${icon} ${categoryName} <span style="color:var(--settings-text-secondary)">(${items.length})</span>`;
+
+    catInfo.appendChild(catName);
+    catRow.appendChild(catInfo);
+    section.appendChild(catRow);
+
+    // Items
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'extension-row';
+      if (idx === items.length - 1) row.style.borderBottom = 'none';
+
+      const info = document.createElement('div');
+      info.className = 'extension-info';
+
+      const name = document.createElement('div');
+      name.className = 'extension-name';
+
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.style.color = 'var(--settings-text-primary)';
+      link.style.textDecoration = 'none';
+      link.textContent = item.displayName;
+
+      name.appendChild(link);
+      info.appendChild(name);
+      row.appendChild(info);
+      section.appendChild(row);
+    });
+  };
+
+  renderCategory('Drives', drives, '📂');
+  renderCategory('Chats', chats, '💬');
+  renderCategory('Others', others, '⚡');
+
   return section;
 }
 

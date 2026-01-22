@@ -38,7 +38,7 @@ async function cacheIPFSCID(cid) {
     // Get the userData directory where cache files are stored
     const userData = app.getPath('userData');
     const ipfsFile = path.join(userData, 'ipfsCache.json');
-    
+
     // Read existing cache or start with empty array
     let cache = [];
     try {
@@ -49,10 +49,10 @@ async function cacheIPFSCID(cid) {
       // File doesn't exist yet, start fresh
       cache = [];
     }
-    
+
     // Convert CID to string for storage
     const cidString = cid.toString();
-    
+
     // Avoid duplicates
     if (!cache.includes(cidString)) {
       cache.push(cidString);
@@ -64,33 +64,7 @@ async function cacheIPFSCID(cid) {
   }
 }
 
-async function cacheENSNameToFile(ensName) {
-  try {
-    // Get the userData directory
-    const userData = app.getPath('userData');
-    const ensFile = path.join(userData, 'ensCache.json');
-    
-    // Read existing cache or start with empty array
-    let cache = [];
-    try {
-      const raw = await fsPromises.readFile(ensFile, 'utf8');
-      cache = JSON.parse(raw);
-      if (!Array.isArray(cache)) cache = [];
-    } catch {
-      // File doesn't exist yet, start fresh
-      cache = [];
-    }
-    
-    // Avoid duplicates
-    if (!cache.includes(ensName)) {
-      cache.push(ensName);
-      await fsPromises.writeFile(ensFile, JSON.stringify(cache, null, 2), 'utf8');
-      console.log(`[ARCHIVE] Cached ENS name: ${ensName}`);
-    }
-  } catch (err) {
-    console.error('[ARCHIVE] Error caching ENS name:', err);
-  }
-}
+
 
 function getPeerIdFromString(peerIdString) {
   // If the first character is '1' or 'Q', treat it as base58btc encoded PeerId.
@@ -120,7 +94,7 @@ export async function createHandler(ipfsOptions, session) {
       node.libp2p.peerId.bytes = node.libp2p.peerId.toBytes();
       console.log("Patched node peerId to include bytes property.");
     }
-    
+
     unixFileSystem = unixfs(node);
     name = ipns(node);
   }
@@ -136,10 +110,10 @@ export async function createHandler(ipfsOptions, session) {
       const startTime = Date.now();
       const entries = [];
       let currentFileName = null;
-      
+
       for (const data of request.uploadData || []) {
         console.log("Upload data entry:", JSON.stringify(Object.keys(data)), "type:", data.type);
-        
+
         if (data.type === "file" && data.file) {
           const filePath = data.file;
           const stats = await fs.stat(filePath);
@@ -165,7 +139,7 @@ export async function createHandler(ipfsOptions, session) {
           // Parse the rawData to extract the filename
           const rawDataString = Buffer.from(data.bytes).toString('utf-8');
           console.log("Raw data string:", rawDataString);
-          
+
           // Extract filename from Content-Disposition header in the rawData
           const filenameMatch = rawDataString.match(/filename="([^"]+)"/);
           if (filenameMatch) {
@@ -181,27 +155,27 @@ export async function createHandler(ipfsOptions, session) {
           currentFileName = null; // Reset for next file
         }
       }
-  
+
       if (entries.length === 0) {
         throw new Error("No files found in the upload data.");
       }
-  
+
       // Use addAll to upload files with paths, wrapping with a directory
       const options = { wrapWithDirectory: true };
       let rootCid;
-  
+
       for await (const result of unixFileSystem.addAll(entries, options)) {
         console.log("Added:", result.path, result.cid.toString());
         rootCid = result.cid;
       }
       console.log(`Added all files in ${Date.now() - startTime}ms`);
-  
+
       // Pin the root CID recursively
       await node.pins.add(rootCid, { recursive: true });
       console.log(`Pinned in ${Date.now() - startTime}ms`);
-  
+
       const fileUrl = `ipfs://${rootCid.toString()}/`;
-  
+
       // Send response immediately after pinning
       sendResponse({
         statusCode: 200,
@@ -215,14 +189,14 @@ export async function createHandler(ipfsOptions, session) {
 
       const peerCount = node.libp2p.getPeers().length;
       console.log(`Providing ${rootCid} with ${peerCount} peers connected`);
-  
+
       // Provide the root CID to the DHT in the background
       node.libp2p.contentRouting.provide(rootCid).then(() => {
         console.log(`Provided ${rootCid} to DHT in ${Date.now() - startTime}ms`);
       }).catch(err => {
         console.log('Error providing to DHT (non-critical):', err.message);
       });
-  
+
       console.log("Files uploaded with root CID:", rootCid.toString());
     } catch (e) {
       console.error("Error uploading file:", e);
@@ -254,7 +228,7 @@ export async function createHandler(ipfsOptions, session) {
       const resolutionResult = await name.resolve(peerId, {
         signal: AbortSignal.timeout(5000),
       });
-      
+
       let resolvedCID = resolutionResult.cid;
       if (!(resolvedCID instanceof CID)) {
         // If cid is a string, parse it
@@ -366,10 +340,9 @@ export async function createHandler(ipfsOptions, session) {
         const resolver = await provider.getResolver(ensName);
         if (!resolver)
           throw new Error("No resolver found for ENS name " + ensName);
-  
-          // Cache the ENS name to JSON file
-          await cacheENSNameToFile(ensName);
-         
+
+
+
         let contentHashRaw;
         if (ensCache.has(ensName)) {
           contentHashRaw = ensCache.get(ensName);
@@ -387,8 +360,7 @@ export async function createHandler(ipfsOptions, session) {
             `[${new Date().toISOString()}] ENS cache miss for ${ensName}, fetched contentHash.`
           );
           console.log(
-            `[${new Date().toISOString()}] Current ENS cache size: ${
-              ensCache.size
+            `[${new Date().toISOString()}] Current ENS cache size: ${ensCache.size
             }`
           );
         }
@@ -492,7 +464,7 @@ export async function createHandler(ipfsOptions, session) {
     try {
       const [cid, ...pathSegments] = ipfsPath;
       const pathString = pathSegments.join("/");
-      
+
       // Cache the IPFS CID when successfully accessed
       await cacheIPFSCID(cid);
 

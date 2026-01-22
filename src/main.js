@@ -1,4 +1,4 @@
-import { app, session, protocol as globalProtocol, ipcMain, BrowserWindow,Menu,shell,dialog, webContents} from "electron";
+import { app, session, protocol as globalProtocol, ipcMain, BrowserWindow, Menu, shell, dialog, webContents } from "electron";
 import { createHandler as createBrowserHandler } from "./protocols/peersky-protocol.js";
 import { createHandler as createBrowserThemeHandler } from "./protocols/theme-handler.js";
 import { createHandler as createIPFSHandler } from "./protocols/ipfs-handler.js";
@@ -135,7 +135,7 @@ app.on("activate", () => {
 ipcMain.on("window-control", (event, command) => {
   const window = BrowserWindow.fromWebContents(event.sender);
   if (!window) return;
-  
+
   switch (command) {
     case "minimize":
       window.minimize();
@@ -176,7 +176,7 @@ ipcMain.on('new-window', (event, options = {}) => {
 });
 
 ipcMain.handle('get-tab-memory-usage', async (event, webContentsId) => {
-  try{
+  try {
     const wc = webContents.fromId(webContentsId);
     if (!wc) {
       throw new Error(`WebContents with ID ${webContentsId} not found`);
@@ -187,11 +187,11 @@ ipcMain.handle('get-tab-memory-usage', async (event, webContentsId) => {
 
     const processMetrics = metrics.find(m => m.pid === processId);
 
-    if(processMetrics && processMetrics.memory) {
+    if (processMetrics && processMetrics.memory) {
       return {
-        workingSetSize : processMetrics.memory.workingSetSize*1024, // KB to Bytes
-        peakWorkingSetSize : processMetrics.memory.peakWorkingSetSize*1024,
-        privateBytes : processMetrics.memory.privateBytes*1024,
+        workingSetSize: processMetrics.memory.workingSetSize * 1024, // KB to Bytes
+        peakWorkingSetSize: processMetrics.memory.peakWorkingSetSize * 1024,
+        privateBytes: processMetrics.memory.privateBytes * 1024,
       }
     }
     return null;
@@ -205,20 +205,20 @@ ipcMain.handle('get-tab-memory-usage', async (event, webContentsId) => {
 ipcMain.on('group-action', (event, data) => {
   console.log('Group action received:', data);
   const { action, groupId } = data;
-  
+
   // Broadcast to all windows
   windowManager.all.forEach(peerskyWindow => {
     if (peerskyWindow.window && !peerskyWindow.window.isDestroyed()) {
       peerskyWindow.window.webContents.send('group-action', { action, groupId });
     }
   });
-  
-  return { success: true }; 
+
+  return { success: true };
 });
 
 ipcMain.on('update-group-properties', (event, groupId, properties) => {
   console.log('Updating group properties across all windows:', groupId, properties);
-  
+
   // Broadcast to all windows
   windowManager.all.forEach(peerskyWindow => {
     if (peerskyWindow.window && !peerskyWindow.window.isDestroyed()) {
@@ -236,11 +236,12 @@ ipcMain.handle('check-built-in-engine', (event, template) => {
   }
 });
 
-// Archive IPC handler - read IPFS and ENS cache files
+// Archive IPC handler - read IPFS, ENS, and Hyper cache files
 ipcMain.handle('archive-get', async () => {
   const userData = app.getPath('userData');
   const ipfsFile = path.join(userData, 'ipfsCache.json');
   const ensFile = path.join(userData, 'ensCache.json');
+  const hyperFile = path.join(userData, 'hyperCache.json');
 
   const readJson = async (p) => {
     try {
@@ -252,11 +253,41 @@ ipcMain.handle('archive-get', async () => {
   };
 
   try {
-    const [ipfs, ens] = await Promise.all([readJson(ipfsFile), readJson(ensFile)]);
-    return { ipfs: Array.isArray(ipfs) ? ipfs : [], ens: Array.isArray(ens) ? ens : [] };
+    const [ipfs, ens, hyper] = await Promise.all([
+      readJson(ipfsFile),
+      readJson(ensFile),
+      readJson(hyperFile)
+    ]);
+
+    // Hyper cache is stored as [ [key, value], [key, value] ] array of entries because it's a Map serialization
+    // We want to return a clean list for the UI
+    let hyperList = [];
+    if (Array.isArray(hyper)) {
+      hyperList = hyper.map(entry => {
+        // entry is [key, valueObject]
+        return entry[1];
+      });
+    }
+
+    // ENS cache is also stored as [ [name, hash], ... ] because it's a Map serialization in config.js
+    // We want to return a clean list of NAMES for the UI
+    let ensList = [];
+    if (Array.isArray(ens)) {
+      ensList = ens.map(entry => {
+        // Handle both Map entries [name, hash] and legacy strings "name"
+        if (Array.isArray(entry)) return entry[0];
+        return entry;
+      });
+    }
+
+    return {
+      ipfs: Array.isArray(ipfs) ? ipfs : [],
+      ens: ensList,
+      hyper: hyperList
+    };
   } catch (err) {
     console.error('archive-get handler error:', err);
-    return { ipfs: [], ens: [] };
+    return { ipfs: [], ens: [], hyper: [] };
   }
 });
 

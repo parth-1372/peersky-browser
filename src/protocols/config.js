@@ -10,7 +10,7 @@ import { generateKeyPair, privateKeyFromProtobuf, privateKeyToProtobuf } from "@
 const USER_DATA = app.getPath("userData");
 const DEFAULT_IPFS_DIR = path.join(USER_DATA, "ipfs");
 const BLOCKSTORE_PATH = path.join(DEFAULT_IPFS_DIR, "blocks");
-const DATASTORE_PATH = path.join(DEFAULT_IPFS_DIR, "datastore"); 
+const DATASTORE_PATH = path.join(DEFAULT_IPFS_DIR, "datastore");
 const DEFAULT_HYPER_DIR = path.join(USER_DATA, "hyper");
 const ENS_CACHE = path.join(USER_DATA, "ensCache.json");
 const KEYPAIR_PATH = path.join(DEFAULT_HYPER_DIR, "swarm-keypair.json");
@@ -107,9 +107,24 @@ if (fs.existsSync(ENS_CACHE)) {
   try {
     const data = fs.readFileSync(ENS_CACHE, "utf-8");
     const parsedData = JSON.parse(data);
-    ensCache = new Map(parsedData);
+
+    // Handle mixed data types (legacy strings vs Map entries)
+    const validEntries = [];
+    if (Array.isArray(parsedData)) {
+      parsedData.forEach(item => {
+        if (Array.isArray(item) && item.length === 2) {
+          validEntries.push(item);
+        } else if (typeof item === 'string') {
+          // Convert legacy string items to Map entries with null value
+          validEntries.push([item, null]);
+        }
+      });
+    }
+
+    ensCache = new Map(validEntries);
   } catch (error) {
     console.error("Failed to load ENS cache from file:", error);
+    ensCache = new Map(); // Fallback to empty map
   }
 } else {
   console.log(
@@ -128,5 +143,33 @@ export function saveEnsCache() {
   }
 }
 
+const HYPER_CACHE = path.join(USER_DATA, "hyperCache.json");
+// Initialize or load Hyper cache
+let hyperCache = new Map();
+if (fs.existsSync(HYPER_CACHE)) {
+  try {
+    const data = fs.readFileSync(HYPER_CACHE, "utf-8");
+    const parsedData = JSON.parse(data);
+    hyperCache = new Map(parsedData);
+  } catch (error) {
+    console.error("Failed to load Hyper cache from file:", error);
+  }
+} else {
+  console.log(
+    "No existing Hyper cache file found. Starting with an empty cache."
+  );
+}
+
+// Function to save Hyper cache to file
+export function saveHyperCache() {
+  try {
+    const data = JSON.stringify(Array.from(hyperCache.entries()), null, 2);
+    fs.writeFileSync(HYPER_CACHE, data, "utf-8");
+    console.log("Hyper cache saved to file.");
+  } catch (error) {
+    console.error("Failed to save Hyper cache to file:", error);
+  }
+}
+
 // Export the cache and save function
-export { ensCache };
+export { ensCache, hyperCache };
